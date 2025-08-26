@@ -2,70 +2,56 @@ package com.example.HNR.Controller;
 
 import com.example.HNR.Model.Fichier;
 import com.example.HNR.Service.FichierService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
-import java.util.Optional;
 
 @RestController
-@RequestMapping("/api/fichiers")
-@CrossOrigin(origins = "*")
+@RequestMapping("/api/fichiers") // gestion des fichiers (upload / download)
+@RequiredArgsConstructor
 public class FichierController {
 
-    @Autowired
-    private FichierService fichierService;
+    private final FichierService service;
 
-    // GET /api/fichiers - Obtenir tous les fichiers
-    @GetMapping
-    public ResponseEntity<List<Fichier>> getAllFichiers() {
-        List<Fichier> fichiers = fichierService.findAll();
-        return ResponseEntity.ok(fichiers);
+    @PostMapping(value="/upload", consumes=MediaType.MULTIPART_FORM_DATA_VALUE) // Upload d'un fichier
+    public ResponseEntity<Fichier> upload(@RequestPart("file") MultipartFile file,
+                                          @RequestParam String entityType,
+                                          @RequestParam String entityId,
+                                          HttpServletRequest req){
+        String userId = req.getUserPrincipal()!=null?req.getUserPrincipal().getName():"system";
+        Fichier saved = service.uploadFile(file,entityType,entityId,userId);
+        return ResponseEntity.created(URI.create("/api/fichiers/"+saved.getIdFile())).body(saved);
     }
 
-    // GET /api/fichiers/{id} - Obtenir fichier par ID
-    @GetMapping("/{id}")
-    public ResponseEntity<Fichier> getFichierById(@PathVariable String id) {
-        Optional<Fichier> fichier = fichierService.findById(id);
-        if (fichier.isPresent()) {
-            return ResponseEntity.ok(fichier.get());
-        }
-        return ResponseEntity.notFound().build();
+    @GetMapping("/raw/{fileName:.+}") // Téléchargement fichier
+    public ResponseEntity<Resource> raw(@PathVariable String fileName) throws Exception{
+        Path path = Paths.get("uploads").resolve(fileName);
+        Resource res = new UrlResource(path.toUri());
+        if(!res.exists()) return ResponseEntity.notFound().build();
+        MediaType media = MediaType.parseMediaType(Files.probeContentType(path));
+        return ResponseEntity.ok().contentType(media).contentLength(Files.size(path)).body(res);
     }
 
-    // GET /api/fichiers/search/{nom} - Rechercher fichiers par nom
-    @GetMapping("/search/{nom}")
-    public ResponseEntity<List<Fichier>> searchFichiersByName(@PathVariable String nom) {
-        List<Fichier> fichiers = fichierService.searchByName(nom);
-        return ResponseEntity.ok(fichiers);
-    }
+    @GetMapping("/{id}") // Métadonnées par ID
+    public ResponseEntity<Fichier> byId(@PathVariable String id){ return service.findById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build()); }
 
-    // POST /api/fichiers/upload - Upload un fichier
-    @PostMapping("/upload")
-    public ResponseEntity<Fichier> uploadFile(
-            @RequestParam("file") MultipartFile file,
-            @RequestParam("entityType") String entityType,
-            @RequestParam("entityId") String entityId,
-            @RequestParam("uploadedBy") String uploadedBy) {
-        try {
-            Fichier uploadedFichier = fichierService.uploadFile(file, entityType, entityId, uploadedBy);
-            return ResponseEntity.status(HttpStatus.CREATED).body(uploadedFichier);
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
-        }
-    }
+    @GetMapping // Liste ci complète
+    public List<Fichier> all(){ return service.findAll(); }
 
-    // DELETE /api/fichiers/{id} - Supprimer fichier
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteFichier(@PathVariable String id) {
-        try {
-            fichierService.deleteFile(id);
-            return ResponseEntity.ok().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
+    @GetMapping("/search") // Recherche nomFichier
+    public List<Fichier> search(@RequestParam("q") String q){ return service.searchByName(q); }
+
+    @DeleteMapping("/{id}") // Suppression d'un fichier
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable String id){ service.deleteFile(id); }
 }

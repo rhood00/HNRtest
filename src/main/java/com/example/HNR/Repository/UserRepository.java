@@ -21,11 +21,12 @@ public interface UserRepository extends MongoRepository<User, String> {
     // Recherche par rôle
     List<User> findByRole(Role role);
 
-    // Recherche par préfecture/commune
-    List<User> findByPrefectureCommune(String prefectureCommune);
+    // Recherche par préfecture
+    List<User> findByPrefecture(String prefecture);
 
-    // Recherche par rôle et préfecture
-    List<User> findByRoleAndPrefectureCommune(Role role, String prefectureCommune);
+    List<User> findByCommune(String Commune);
+
+
 
     // Recherche par nom (insensible à la casse)
     @Query("{'fullName': {$regex: ?0, $options: 'i'}}")

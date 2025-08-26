@@ -21,8 +21,7 @@ public interface ActionRepository extends MongoRepository<Action, String> {
     // Recherche par mission
     List<Action> findByMissionId(String missionId);
 
-    // Recherche par utilisateur
-    List<Action> findByUtilisateurDouarId(String utilisateurId);
+    List<Action> findByUserId(String UserId);
 
     // Recherche par PV
     List<Action> findByPvId(String pvId);
@@ -36,7 +35,8 @@ public interface ActionRepository extends MongoRepository<Action, String> {
     List<Action> findActionsWithAvisPrefecture();
 
     // Actions par préfecture/commune
-    List<Action> findByPrefectureCommune(String prefectureCommune);
+    List<Action> findByPrefectureAndCommune(String prefecture, String commune);
+
 
 
     // Actions récentes par douar

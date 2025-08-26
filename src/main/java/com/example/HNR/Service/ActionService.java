@@ -56,9 +56,8 @@ public class ActionService {
         return actionRepository.findByMissionId(missionId);
     }
 
-    // Trouver par utilisateur
-    public List<Action> findByUtilisateur(String utilisateurId) {
-        return actionRepository.findByUtilisateurDouarId(utilisateurId);
+    public List<Action> findByUtilisateur(String userId) {
+        return actionRepository.findByUserId(userId);
     }
 
     // Trouver par PV
@@ -76,10 +75,10 @@ public class ActionService {
         return actionRepository.findActionsWithAvisPrefecture();
     }
 
-    // Actions par préfecture
-    public List<Action> findByPrefectureCommune(String prefectureCommune) {
-        return actionRepository.findByPrefectureCommune(prefectureCommune);
+    public List<Action> findByPrefectureAndCommune(String p, String c) {
+        return actionRepository.findByPrefectureAndCommune(p, c);
     }
+
 
     // Actions récentes par douar
     public List<Action> findRecentActionsByDouar(String douarId) {
@@ -102,8 +101,11 @@ public class ActionService {
         if (actionDetails.getAvisPrefecture() != null) {
             action.setAvisPrefecture(actionDetails.getAvisPrefecture());
         }
-        if (actionDetails.getPrefectureCommune() != null) {
-            action.setPrefectureCommune(actionDetails.getPrefectureCommune());
+        if (actionDetails.getPrefecture() != null) {
+            action.setPrefecture(actionDetails.getPrefecture());
+        }
+        if (actionDetails.getCommune() != null) {
+            action.setCommune(actionDetails.getCommune());
         }
 
         return actionRepository.save(action);

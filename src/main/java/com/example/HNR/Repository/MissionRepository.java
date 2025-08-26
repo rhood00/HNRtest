@@ -11,31 +11,31 @@ import java.util.List;
 @Repository
 public interface MissionRepository extends MongoRepository<Mission, String> {
 
-    // Recherche par créateur
-    List<Mission> findByCreePar(String creePar);
 
-    // Recherche par préfecture/commune
-    List<Mission> findByPrefectureCommune(String prefectureCommune);
+    // Créateur
+    List<Mission> findByUserid(String userid);
 
+    // Préfecture
+    List<Mission> findByPrefecture(String prefecture);
 
-    // Recherche par utilisateur assigné
-    @Query("{'utilisateursAssignes': ?0}")
-    List<Mission> findByUtilisateurAssigne(String utilisateurId);
+    // Commune
+    List<Mission> findByCommune(String Commune);          // ← même casse que dans le modèle
 
+    // Utilisateur assigné (liste)
+    @Query("{'UserAssigned': ?0}")
+    List<Mission> findByUserAssigned(String userId);
 
-    // Missions envoyées entre deux dates
+    // Période d’envoi
     List<Mission> findByDateEnvoiBetween(Date startDate, Date endDate);
 
+    // Missions depuis une date donnée
+    List<Mission> findByDateEnvoiAfter(Date date);
 
+    // Missions ayant un rapport PDF
+    @Query("{'rapportPDF': {$ne: null}}")
+    List<Mission> findByRapportPDFNotNull();
 
-    // Missions récentes (30 derniers jours)
-    @Query("{'dateCreation': {$gte: ?0}}")
-    List<Mission> findRecentMissions(Date thirtyDaysAgo);
+    /* ---------- STATS ---------- */
 
-    // Compter par statut
     long countByStatut(String statut);
-
-    // Missions avec rapport PDF généré
-    @Query("{'rapportPDF': {$exists: true, $ne: null}}")
-    List<Mission> findMissionsWithReport();
 }

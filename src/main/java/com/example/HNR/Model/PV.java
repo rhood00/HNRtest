@@ -8,7 +8,7 @@ import java.util.Date;
 
 
 
-@Document(collection = "pvs") // Collection MongoDB "pvs"
+@Document(collection = "pv") // Collection MongoDB "pvs"
 @Data
 public class PV {
 

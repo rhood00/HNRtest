@@ -18,11 +18,11 @@ public interface DouarRepository extends MongoRepository<Douar, String> {
     // Recherche par statut
     List<Douar> findByStatut(StatutDouar statut);
 
-    // Recherche par préfecture/commune
-    List<Douar> findByPrefectureCommune(String prefectureCommune);
+    // Recherche par préfecture
+    List<Douar> findByPrefecture(String prefecture);
 
     // Recherche par statut et préfecture
-    List<Douar> findByStatutAndPrefectureCommune(StatutDouar statut, String prefectureCommune);
+    List<Douar> findByStatutAndPrefectureAndCommune(StatutDouar statut, String prefecture, String commune);
 
     // Recherche par mission associée
     List<Douar> findByIdMission(String idMission);
@@ -35,7 +35,7 @@ public interface DouarRepository extends MongoRepository<Douar, String> {
     long countByStatut(StatutDouar statut);
 
     // Compter par préfecture
-    long countByPrefectureCommune(String prefectureCommune);
+    long countByPrefectureAndCommune(String prefecture, String commune);
 
     // Douars ayant des actions
     @Query("{'actions': {$exists: true, $not: {$size: 0}}}")

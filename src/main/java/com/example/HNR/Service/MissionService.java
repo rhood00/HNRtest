@@ -2,127 +2,110 @@ package com.example.HNR.Service;
 
 import com.example.HNR.Model.Mission;
 import com.example.HNR.Repository.MissionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
-import java.util.Calendar;
 
 @Service
+@RequiredArgsConstructor          // ⇢ injection par constructeur (plus de @Autowired)
+@Transactional                    // ⇢ garantit l’atomicité quand tu modifies la mission
 public class MissionService {
 
-    @Autowired
-    private MissionRepository missionRepository;
+    private final MissionRepository missionRepository;
 
-    // Créer une mission
+    /* ---------- CREATE ---------- */
     public Mission createMission(Mission mission) {
-        mission.setDateCreation(new Date());
+        // Si l’appelant n’a pas fourni de date d’envoi, on met "maintenant"
+        if (mission.getDateEnvoi() == null) {
+            mission.setDateEnvoi(new Date());
+        }
         return missionRepository.save(mission);
     }
 
-    // Trouver par ID
-    public Optional<Mission> findById(String id) {
-        return missionRepository.findById(id);
-    }
+    /* ---------- READ ---------- */
+    public Optional<Mission> findById(String id)                      { return missionRepository.findById(id); }
+    public List<Mission>     findAll()                                { return missionRepository.findAll(); }
 
-    // Obtenir toutes les missions
-    public List<Mission> findAll() {
-        return missionRepository.findAll();
-    }
-
-    // Trouver par créateur
     public List<Mission> findByCreateur(String createurId) {
-        return missionRepository.findByCreePar(createurId);
+        // Champ "Userid" dans le modèle ⇒ méthode "findByUserid" dans le repo
+        return missionRepository.findByUserid(createurId);
     }
 
-    // Trouver par préfecture
-    public List<Mission> findByPrefectureCommune(String prefectureCommune) {
-        return missionRepository.findByPrefectureCommune(prefectureCommune);
+    public List<Mission> findByPrefecture(String prefecture) {
+        return missionRepository.findByPrefecture(prefecture);
     }
 
-    // Trouver par utilisateur assigné
+    public List<Mission> findByCommune(String commune) {
+        return missionRepository.findByCommune(commune);
+    }
+
     public List<Mission> findByUtilisateurAssigne(String utilisateurId) {
-        return missionRepository.findByUtilisateurAssigne(utilisateurId);
+        // Champ "UserAssigned" ⇒ méthode "findByUserAssigned"
+        return missionRepository.findByUserAssigned(utilisateurId);
     }
 
-    // Missions envoyées entre deux dates
-    public List<Mission> findByDateEnvoiBetween(Date startDate, Date endDate) {
-        return missionRepository.findByDateEnvoiBetween(startDate, endDate);
+    public List<Mission> findByDateEnvoiBetween(Date start, Date end) {
+        return missionRepository.findByDateEnvoiBetween(start, end);
     }
 
-    // Missions récentes (30 derniers jours)
     public List<Mission> findRecentMissions() {
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_MONTH, -30);
-        return missionRepository.findRecentMissions(cal.getTime());
+        return missionRepository.findByDateEnvoiAfter(cal.getTime());
     }
 
-    // Missions avec rapport
     public List<Mission> findMissionsWithReport() {
-        return missionRepository.findMissionsWithReport();
+        return missionRepository.findByRapportPDFNotNull();
     }
 
-    // Mettre à jour une mission
-    public Mission updateMission(String id, Mission missionDetails) {
-        Mission mission = missionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Mission non trouvée avec ID: " + id));
-
-        if (missionDetails.getDateEnvoi() != null) {
-            mission.setDateEnvoi(missionDetails.getDateEnvoi());
-        }
-        if (missionDetails.getPrefectureCommune() != null) {
-            mission.setPrefectureCommune(missionDetails.getPrefectureCommune());
-        }
-        if (missionDetails.getRapportPDF() != null) {
-            mission.setRapportPDF(missionDetails.getRapportPDF());
-        }
-        if (missionDetails.getUtilisateursAssignes() != null) {
-            mission.setUtilisateursAssignes(missionDetails.getUtilisateursAssignes());
-        }
-        if (missionDetails.getStatut() != null) {
-            mission.setStatut(missionDetails.getStatut());
-        }
-        if (missionDetails.getNombreDouars() > 0) {
-            mission.setNombreDouars(missionDetails.getNombreDouars());
-        }
-        if (missionDetails.getNombreActions() > 0) {
-            mission.setNombreActions(missionDetails.getNombreActions());
-        }
-
-        return missionRepository.save(mission);
-    }
-
-    // Supprimer une mission
-    public void deleteMission(String id) {
-        Mission mission = missionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Mission non trouvée avec ID: " + id));
-        missionRepository.delete(mission);
-    }
-
-    // Compter par statut
     public long countByStatut(String statut) {
         return missionRepository.countByStatut(statut);
     }
 
-    // Assigner un utilisateur à une mission
+    /* ---------- UPDATE (PATCH) ---------- */
+    public Mission updateMission(String id, Mission patch) {
+        Mission mission = missionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Mission non trouvée : " + id));
+
+        if (patch.getDateEnvoi() != null)     mission.setDateEnvoi(patch.getDateEnvoi());
+        if (patch.getPrefecture() != null)    mission.setPrefecture(patch.getPrefecture());
+        if (patch.getCommune() != null)       mission.setCommune(patch.getCommune());
+        if (patch.getRapportPDF() != null)    mission.setRapportPDF(patch.getRapportPDF());
+        if (patch.getUserAssigned() != null)  mission.setUserAssigned(patch.getUserAssigned());
+        if (patch.getStatut() != null)        mission.setStatut(patch.getStatut());
+
+        return missionRepository.save(mission);
+    }
+
+    /* ---------- DELETE ---------- */
+    public void deleteMission(String id) {
+        Mission mission = missionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Mission non trouvée : " + id));
+        missionRepository.delete(mission);
+    }
+
+    /* ---------- HELPERS ---------- */
     public void assignUserToMission(String missionId, String userId) {
         Mission mission = missionRepository.findById(missionId)
-                .orElseThrow(() -> new RuntimeException("Mission non trouvée"));
+                .orElseThrow(() -> new IllegalArgumentException("Mission non trouvée : " + missionId));
 
-        if (!mission.getUtilisateursAssignes().contains(userId)) {
-            mission.getUtilisateursAssignes().add(userId);
+        if (!mission.getUserAssigned().contains(userId)) {
+            mission.getUserAssigned().add(userId);
             missionRepository.save(mission);
         }
     }
 
-    // Retirer un utilisateur d'une mission
     public void removeUserFromMission(String missionId, String userId) {
         Mission mission = missionRepository.findById(missionId)
-                .orElseThrow(() -> new RuntimeException("Mission non trouvée"));
+                .orElseThrow(() -> new IllegalArgumentException("Mission non trouvée : " + missionId));
 
-        mission.getUtilisateursAssignes().remove(userId);
-        missionRepository.save(mission);
+        if (mission.getUserAssigned().remove(userId)) {
+            missionRepository.save(mission);
+        }
     }
 }

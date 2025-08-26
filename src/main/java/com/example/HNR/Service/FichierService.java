@@ -2,90 +2,82 @@ package com.example.HNR.Service;
 
 import com.example.HNR.Model.Fichier;
 import com.example.HNR.Repository.FichierRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.*;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class FichierService {
 
-    @Autowired
-    private FichierRepository fichierRepository;
+    private final FichierRepository fichierRepository;
 
-    private final String uploadDir = "uploads/";
+    @Value("${hnr.upload-dir:uploads}")
+    private String uploadDir;
+    //Upload
+    public Fichier uploadFile(MultipartFile file,
+                              String entityType,
+                              String entityId,
+                              String uploadedBy) {
 
-    // Upload un fichier
-    public Fichier uploadFile(MultipartFile file, String entityType, String entityId, String uploadedBy) {
         try {
-            // Créer le répertoire s'il n'existe pas
+            /* 1. Créer le dossier si nécessaire */
             Path uploadPath = Paths.get(uploadDir);
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
-            }
+            Files.createDirectories(uploadPath);
 
-            // Générer un nom unique
-            String fileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
-            Path filePath = uploadPath.resolve(fileName);
+            /* 2. Nom unique + chemin complet */
+            String fileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
+            Path   filePath = uploadPath.resolve(fileName);
 
-            // Sauvegarder le fichier
-            Files.copy(file.getInputStream(), filePath);
+            /* 3. Copie physique (écrase si même nom) */
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-            // Créer l'entité Fichier
-            Fichier fichier = new Fichier();
-            fichier.setNomFichier(file.getOriginalFilename());
-            fichier.setFilePath(filePath.toString());
-            fichier.setFileType(file.getContentType());
-            fichier.setFileSize(file.getSize());
-            fichier.setDateupload(new Date());
-            fichier.setUploadedBy(uploadedBy);
-            fichier.setEntityType(entityType);
-            fichier.setEntityId(entityId);
+            /* 4. Construire l’URL publique (servie par FichierController) */
+            String url = "/api/fichiers/raw/" + fileName;
 
-            return fichierRepository.save(fichier);
+            /* 5. Persister l’entité */
+            Fichier f = new Fichier();
+            f.setFileName(file.getOriginalFilename());
+            f.setFilePath(filePath.toString());
+            f.setUrl(url);
+            f.setContentType(file.getContentType());
+            f.setSize(file.getSize());
+            f.setUploadedAt(new Date());
+            f.setUploadedBy(uploadedBy);
+            f.setEntityType(entityType);
+            f.setEntityId(entityId);
 
-        } catch (IOException e) {
-            throw new RuntimeException("Erreur lors de l'upload du fichier: " + e.getMessage());
+            return fichierRepository.save(f);
+
+        } catch (IOException ex) {
+            throw new RuntimeException("Échec d’upload : " + ex.getMessage(), ex);
         }
     }
 
-    // Trouver par ID
-    public Optional<Fichier> findById(String id) {
-        return fichierRepository.findById(id);
-    }
+    /* ------------------------------------------------------------------ */
+    /*  CRUD simples                                                      */
+    /* ------------------------------------------------------------------ */
+    public Optional<Fichier> findById(String id)             { return fichierRepository.findById(id); }
+    public List<Fichier>   findAll()                         { return fichierRepository.findAll(); }
+    public List<Fichier>   searchByName(String name)         { return fichierRepository.findByFileNameContainingIgnoreCase(name); }
 
-    // Obtenir tous les fichiers
-    public List<Fichier> findAll() {
-        return fichierRepository.findAll();
-    }
-
-    // Recherche par nom
-    public List<Fichier> searchByName(String nom) {
-        return fichierRepository.findByNomFichierContainingIgnoreCase(nom);
-    }
-
-    // Supprimer un fichier
     public void deleteFile(String id) {
-        Fichier fichier = fichierRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Fichier non trouvé"));
+        Fichier f = fichierRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Fichier introuvable"));
 
         try {
-            // Supprimer le fichier physique
-            Files.deleteIfExists(Paths.get(fichier.getFilePath()));
-
-            // Supprimer de la base de données
-            fichierRepository.delete(fichier);
-
-        } catch (IOException e) {
-            throw new RuntimeException("Erreur lors de la suppression du fichier: " + e.getMessage());
+            Files.deleteIfExists(Paths.get(f.getFilePath()));
+            fichierRepository.delete(f);
+        } catch (IOException ex) {
+            throw new RuntimeException("Échec de suppression : " + ex.getMessage(), ex);
         }
     }
 }

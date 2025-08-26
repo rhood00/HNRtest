@@ -44,14 +44,15 @@ public class DouarService {
     }
 
     // Trouver par préfecture
-    public List<Douar> findByPrefectureCommune(String prefectureCommune) {
-        return douarRepository.findByPrefectureCommune(prefectureCommune);
+    public List<Douar> findByPrefecture(String prefecture) {
+        return douarRepository.findByPrefecture(prefecture);
     }
 
     // Trouver par statut et préfecture
-    public List<Douar> findByStatutAndPrefectureCommune(StatutDouar statut, String prefectureCommune) {
-        return douarRepository.findByStatutAndPrefectureCommune(statut, prefectureCommune);
+    public List<Douar> findByStatutAndPrefAndCommune(StatutDouar statut, String pref, String commune) {
+        return douarRepository.findByStatutAndPrefectureAndCommune(statut, pref, commune);
     }
+
 
     // Trouver par mission
     public List<Douar> findByMission(String missionId) {
@@ -79,8 +80,11 @@ public class DouarService {
         if (douarDetails.getStatut() != null) {
             douar.setStatut(douarDetails.getStatut());
         }
-        if (douarDetails.getPrefectureCommune() != null) {
-            douar.setPrefectureCommune(douarDetails.getPrefectureCommune());
+        if (douarDetails.getPrefecture() != null) {
+            douar.setPrefecture(douarDetails.getPrefecture());
+        }
+        if (douarDetails.getCommune() != null) {
+            douar.setCommune(douarDetails.getCommune());
         }
 
         return douarRepository.save(douar);
@@ -98,9 +102,10 @@ public class DouarService {
         return douarRepository.countByStatut(statut);
     }
 
-    public long countByPrefectureCommune(String prefectureCommune) {
-        return douarRepository.countByPrefectureCommune(prefectureCommune);
+    public long countByPrefAndCommune(String prefecture, String commune) {
+        return douarRepository.countByPrefectureAndCommune(prefecture, commune);
     }
+
 
     // Ajouter une action à un douar
     public void addActionToDouar(String douarId, String actionId) {

@@ -7,20 +7,18 @@ import lombok.Data;
 import java.util.Date;
 import java.util.List;
 
-@Document(collection = "missions")
+@Document(collection = "mission")
 @Data // Génère automatiquement getters, setters, toString, equals, hashCode
 public class Mission {
 
     @Id
-    private String idMission; // ID MongoDB
+    private String idMission;
 
-    private Date dateCreation; // Date création
     private Date dateEnvoi; // Date envoi
-    private String prefectureCommune; // Zone géographique
+    private String prefecture;
+    private String  Commune;
     private String rapportPDF; // URL rapport PDF
-    private String creePar; // ID créateur (référence User)
-    private List<String> utilisateursAssignes; // IDs utilisateurs assignés (références User)
-    private String statut; // Statut mission
-    private int nombreDouars; // Nombre douars
-    private int nombreActions; // Nombre actions
+    private String Userid; // ID créateur (référence User)
+    private List<String> UserAssigned; // IDs utilisateurs assignés (références User)
+    private String statut;
 }

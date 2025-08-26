@@ -3,125 +3,79 @@ package com.example.HNR.Controller;
 import com.example.HNR.Model.Role;
 import com.example.HNR.Model.User;
 import com.example.HNR.Service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "*")
+@CrossOrigin("*")
+@RequiredArgsConstructor
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService service;
 
-    // GET /api/users - Obtenir tous les utilisateurs
-    @GetMapping
-    public ResponseEntity<List<User>> getAllUsers() {
-        List<User> users = userService.findAll();
-        return ResponseEntity.ok(users);
+
+    @GetMapping // ALL utilisateurs
+    public List<User> all() { return service.findAll(); }
+
+    @GetMapping("/{id}") // Par ID
+    public ResponseEntity<User> byId(@PathVariable String id) {
+        return service.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
-    // GET /api/users/{id} - Obtenir utilisateur par ID
-    @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById(@PathVariable String id) {
-        Optional<User> user = userService.findById(id);
-        if (user.isPresent()) {
-            return ResponseEntity.ok(user.get());
-        }
-        return ResponseEntity.notFound().build();
+    @GetMapping("/email/{email}") // Par email
+    public ResponseEntity<User> byEmail(@PathVariable String email) {
+        return service.findByEmail(email)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
-    // GET /api/users/email/{email} - Obtenir utilisateur par email
-    @GetMapping("/email/{email}")
-    public ResponseEntity<User> getUserByEmail(@PathVariable String email) {
-        Optional<User> user = userService.findByEmail(email);
-        if (user.isPresent()) {
-            return ResponseEntity.ok(user.get());
-        }
-        return ResponseEntity.notFound().build();
+    @GetMapping("/role/{role}") // Filtrer par rôle
+    public List<User> byRole(@PathVariable Role role) {
+        return service.findByRole(role);
     }
 
-    // GET /api/users/role/{role} - Obtenir utilisateurs par rôle
-    @GetMapping("/role/{role}")
-    public ResponseEntity<List<User>> getUsersByRole(@PathVariable Role role) {
-        List<User> users = userService.findByRole(role);
-        return ResponseEntity.ok(users);
+    @GetMapping("/prefecture/{pref}")          // filtre par préfecture
+    public List<User> byPrefecture(@PathVariable String pref) {
+        return service.findByPrefecture(pref);
     }
 
-    // GET /api/users/prefecture/{prefecture} - Obtenir utilisateurs par préfecture
-    @GetMapping("/prefecture/{prefecture}")
-    public ResponseEntity<List<User>> getUsersByPrefecture(@PathVariable String prefecture) {
-        List<User> users = userService.findByPrefectureCommune(prefecture);
-        return ResponseEntity.ok(users);
+    @GetMapping("/commune/{com}")              // filtre par commune
+    public List<User> byCommune(@PathVariable String com) {
+        return service.findByCommune(com);
     }
 
-    // GET /api/users/role/{role}/prefecture/{prefecture} - Obtenir utilisateurs par rôle et préfecture
-    @GetMapping("/role/{role}/prefecture/{prefecture}")
-    public ResponseEntity<List<User>> getUsersByRoleAndPrefecture(@PathVariable Role role, @PathVariable String prefecture) {
-        List<User> users = userService.findByRoleAndPrefectureCommune(role, prefecture);
-        return ResponseEntity.ok(users);
+    @GetMapping("/search") // Recherche par nom (contient, ignore case)
+    public List<User> search(@RequestParam("q") String name) {
+        return service.searchByName(name);
     }
 
-    // GET /api/users/search/{name} - Rechercher par nom
-    @GetMapping("/search/{name}")
-    public ResponseEntity<List<User>> searchUsersByName(@PathVariable String name) {
-        List<User> users = userService.searchByName(name);
-        return ResponseEntity.ok(users);
+    @GetMapping("/stats/count-role/{role}") // Compter par rôle
+    public long countByRole(@PathVariable Role role) {
+        return service.countByRole(role);
     }
 
-    // POST /api/users - Créer nouvel utilisateur
-    @PostMapping
-    public ResponseEntity<User> createUser(@RequestBody User user) {
-        try {
-            User createdUser = userService.createUser(user);
-            return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
-        }
-    }
 
-    // PUT /api/users/{id} - Mettre à jour utilisateur
-    @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable String id, @RequestBody User userDetails) {
-        try {
-            User updatedUser = userService.updateUser(id, userDetails);
-            return ResponseEntity.ok(updatedUser);
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
+    @PostMapping // Création d'un utilisateur
+    @ResponseStatus(HttpStatus.CREATED)
+    public User create(@RequestBody User u) { return service.createUser(u); }
 
-    // PUT /api/users/{id}/password - Changer mot de passe
-    @PutMapping("/{id}/password")
-    public ResponseEntity<Void> changePassword(@PathVariable String id, @RequestBody String newPassword) {
-        try {
-            userService.changePassword(id, newPassword);
-            return ResponseEntity.ok().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
+    @PutMapping("/{id}") // Mise à jour complète / partielle
+    public User update(@PathVariable String id, @RequestBody User u) { return service.updateUser(id, u); }
 
-    // DELETE /api/users/{id} - Supprimer utilisateur
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable String id) {
-        try {
-            userService.deleteUser(id);
-            return ResponseEntity.ok().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
+    @DeleteMapping("/{id}") // Suppression définitive
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable String id) { service.deleteUser(id); }
 
-    // GET /api/users/count/role/{role} - Compter par rôle
-    @GetMapping("/count/role/{role}")
-    public ResponseEntity<Long> countUsersByRole(@PathVariable Role role) {
-        long count = userService.countByRole(role);
-        return ResponseEntity.ok(count);
+    @PutMapping("/{id}/password") // Changer mot de passe (admin)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@PathVariable String id, @RequestBody String newPw) {
+        service.changePassword(id, newPw);
     }
 }

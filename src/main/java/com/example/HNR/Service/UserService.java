@@ -30,7 +30,6 @@ public class UserService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non trouvé avec email: " + email));
     }
 
-    // ===== MÉTHODES PRINCIPALES =====
 
     // Créer un utilisateur
     public User createUser(User user) {
@@ -40,40 +39,6 @@ public class UserService implements UserDetailsService {
 
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setCreatedAt(new Date());
-        return userRepository.save(user);
-    }
-
-    // ===== MÉTHODES POUR COMPATIBILITÉ CONTROLLER =====
-
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
-    }
-
-    public Optional<User> getUserById(String id) {
-        return userRepository.findById(id);
-    }
-
-    public Optional<User> getUserByEmail(String email) {
-        return userRepository.findByEmail(email);
-    }
-
-    public List<User> getUsersByRole(Role role) {
-        return userRepository.findByRole(role);
-    }
-
-    public List<User> getUsersByPrefecture(String prefecture) {
-        return userRepository.findByPrefectureCommune(prefecture);
-    }
-
-    public List<User> searchUsersByName(String name) {
-        return userRepository.findByFullNameContainingIgnoreCase(name);
-    }
-
-    public long countUsersByRole(Role role) {
-        return userRepository.countByRole(role);
-    }
-
-    public User updateUser(User user) {
         return userRepository.save(user);
     }
 
@@ -89,7 +54,7 @@ public class UserService implements UserDetailsService {
         userRepository.save(user);
     }
 
-    // ===== MÉTHODES POUR COMPATIBILITÉ SERVICE =====
+    //
 
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
@@ -107,13 +72,14 @@ public class UserService implements UserDetailsService {
         return userRepository.findByRole(role);
     }
 
-    public List<User> findByPrefectureCommune(String prefectureCommune) {
-        return userRepository.findByPrefectureCommune(prefectureCommune);
+    public List<User> findByPrefecture(String prefecture) {
+        return userRepository.findByPrefecture(prefecture);
+    }
+    public List<User> findByCommune(String Commune) {
+        return userRepository.findByCommune(Commune);
     }
 
-    public List<User> findByRoleAndPrefectureCommune(Role role, String prefectureCommune) {
-        return userRepository.findByRoleAndPrefectureCommune(role, prefectureCommune);
-    }
+
 
     public List<User> searchByName(String name) {
         return userRepository.findByFullNameContainingIgnoreCase(name);
@@ -135,8 +101,11 @@ public class UserService implements UserDetailsService {
         if (userDetails.getRole() != null) {
             user.setRole(userDetails.getRole());
         }
-        if (userDetails.getPrefectureCommune() != null) {
-            user.setPrefectureCommune(userDetails.getPrefectureCommune());
+        if (userDetails.getPrefecture() != null) {
+            user.setPrefecture(userDetails.getPrefecture());
+        }
+        if (userDetails.getCommune() != null) {
+            user.setCommune(userDetails.getCommune());
         }
 
         return userRepository.save(user);
